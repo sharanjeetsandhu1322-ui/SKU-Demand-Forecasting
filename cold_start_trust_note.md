@@ -1,0 +1,3 @@
+# COLD-START FORECAST – TRUST NOTE
+
+The three cold-start SKUs have only two non-festive historical weeks each (n=2), compared with at least four for core SKUs. The 95% intervals use 1.96 × (SD/√n), but the t-critical value for one degree of freedom is 12.71, about 6.5 times larger. Current intervals are optimistic. Navratri mean APE was 14.72%; validation is not fully independent because category multipliers include core-SKU data from weeks 143–144.
