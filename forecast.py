@@ -1,12 +1,9 @@
+
 import pandas as pd
 
 
 def baseline(data, sku_id, origin):
-    """
-    Calculate the mean non-festive weekly demand for the
-    12 weeks before the given origin.
-    A minimum of 4 observations is required.
-    """
+    """Calculate baseline from the previous 12 non-festive weeks."""
 
     history = data[
         (data["sku_id"] == sku_id)
@@ -22,11 +19,7 @@ def baseline(data, sku_id, origin):
 
 
 def festive_multipliers(data, origin):
-    """
-    Calculate category-festival multipliers using historical
-    festive weeks up to the origin. Each festive observation
-    uses its own preceding 12-week non-festive baseline.
-    """
+    """Calculate category festive multipliers from historical SKU ratios."""
 
     master = pd.read_csv("data/sku_master.csv")
 
@@ -45,7 +38,6 @@ def festive_multipliers(data, origin):
     for (category, festival), group in festive_data.groupby(
         ["category", "festival_label"]
     ):
-
         ratios = []
 
         for _, row in group.iterrows():
@@ -62,11 +54,8 @@ def festive_multipliers(data, origin):
     return results
 
 
-def make_forecast(origin=144):
-    """
-    Generate four-week SKU-level forecasts using the R2 baseline,
-    R4 festive multipliers and R5 forecast formula.
-    """
+def make_forecast(origin=144, save_output=True, verbose=True):
+    """Generate four-week SKU-level forecasts."""
 
     data = pd.read_csv("data/weekly_demand.csv")
     master = pd.read_csv("data/sku_master.csv")
@@ -86,7 +75,6 @@ def make_forecast(origin=144):
     cold_start_skus = []
 
     for _, sku in master.iterrows():
-
         sku_id = sku["sku_id"]
         category = sku["category"]
 
@@ -101,7 +89,6 @@ def make_forecast(origin=144):
         ].iloc[0]
 
         for week in range(origin + 1, origin + 5):
-
             week_info = future_calendar.loc[week]
 
             festival = week_info["festival_label"]
@@ -133,22 +120,23 @@ def make_forecast(origin=144):
 
     result = pd.DataFrame(forecasts)
 
-    result.to_csv(
-        "outputs/forecast_next4w.csv",
-        index=False
-    )
+    if save_output:
+        result.to_csv("outputs/forecast_next4w.csv", index=False)
 
-    print("B1 - B2 FORECAST RESULTS")
-    print("Total forecast rows:", len(result))
-    print("Cold-start SKUs left out:", cold_start_skus)
+    if verbose:
+        print("B1 - B2 FORECAST RESULTS")
+        print("Total forecast rows:", len(result))
+        print("Cold-start SKUs left out:", cold_start_skus)
 
-    print("\nWeekly cluster forecast:")
-    print(
-        result.groupby("week_no").agg(
-            cluster_units=("forecast_units", "sum"),
-            cluster_value_inr=("value_inr", "sum")
-        ).round(2)
-    )
+        print("\nWeekly cluster forecast:")
+        print(
+            result.groupby("week_no").agg(
+                cluster_units=("forecast_units", "sum"),
+                cluster_value_inr=("value_inr", "sum")
+            ).round(2)
+        )
+
+    return result
 
 
 if __name__ == "__main__":

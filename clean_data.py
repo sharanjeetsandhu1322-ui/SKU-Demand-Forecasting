@@ -3,6 +3,7 @@ import pandas as pd
 
 
 def print_counts(step, df):
+    """Print the row count and distinct SKU count after a cleaning step."""
     print(
         f"{step}: Rows = {len(df)}, "
         f"Distinct SKUs = {df['sku_id'].nunique()}"
@@ -10,6 +11,7 @@ def print_counts(step, df):
 
 
 def main():
+    """Run the complete daily sales data-cleaning workflow."""
     # Read raw dataset
     df = pd.read_csv("data/raw_daily_sales.csv")
 

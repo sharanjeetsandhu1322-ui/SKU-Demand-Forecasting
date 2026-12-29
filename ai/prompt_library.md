@@ -25,7 +25,8 @@ I am building a SKU-level demand forecasting model. The multiplier must follow t
 
 ### Constraints
 - Use only the columns listed above.
-- For each SKU, calculate baseline demand as the average `weekly_units` from non-festive weeks in the 12 weeks before the forecast origin.
+- For each festive observation week W, calculate that SKU's baseline as the average `weekly_units` from non-festive weeks W-12 through W-1.
+- A SKU qualifies for that festive observation only if it has at least four non-festive observations in that 12-week window.
 - A SKU qualifies only if it has at least four non-festive observations.
 - Calculate the SKU festive ratio as festive-week demand divided by its baseline.
 - Calculate each category and festival multiplier as the mean of qualifying SKU festive ratios.

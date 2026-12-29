@@ -81,8 +81,10 @@ The 1 SD coverage is close to the 68% empirical reference, and the 2 SD coverage
 - Overall rolling MAPE above 12% for four consecutive weeks.
 - Festive MAPE above 15% after a completed festive period.
 - Mean relative error outside ±0.05 for four consecutive weeks.
+Drift metrics should be reviewed weekly, with refitting considered when any trigger is met.
 
 ### Limitations
+
 
 1. The dataset is synthetic, so real-world performance is unproven.
 2. Cold-start SKUs have only two non-festive observations.
