@@ -1,56 +1,97 @@
-
 # SKU-Level Demand Forecasting Model
 
 ## 1. Project Overview
 
 A SKU-level demand forecasting project for a quick-commerce business. It uses synthetic historical sales data to support inventory planning and replenishment decisions.
 
+The project uses Python, pandas, SQLite and statistical methods to clean sales data, calculate festive demand uplift, forecast SKU-level demand, evaluate accuracy and estimate uncertainty.
+
+All sales data is synthetic and does not represent actual Zepto sales.
+
 ## 2. Data Cleaning Log (A3)
 
-| Cleaning rule | Result | Verification |
+### A1 – Cleaning Rules and Verification
+
+| Cleaning rule | Rows affected / result | Verification |
 |---|---:|---|
 | Remove exact duplicates | 50 rows removed | 30,374 to 30,324 rows |
-| Standardise SKU IDs | 96 to 33 distinct IDs | 33 unique IDs remain |
-| Clean selling prices | Convert to integer INR | `price_inr` field checked |
-| Blank units_sold above 1,000 | 12 invalid entries blanked | 254 total blank unit values |
+| Standardise SKU IDs | 96 raw ID variations standardised to 33 IDs | 33 distinct IDs remain |
+| Convert selling prices | 30,324 prices converted to integer INR | `price_inr` contains numeric whole-number values |
+| Blank units_sold above 1,000 | 12 invalid entries blanked | 12 entry errors removed |
+| Preserve other blank units_sold | 242 pre-existing missing values retained; 254 blanks in total | No missing units were filled with zero |
 
-Blank units are preserved because missing demand is unknown. Filling them with assumed values would invent sales information.
+The `units_sold` column is required to calculate weekly demand. A blank means that sales were not recorded; it does not mean zero sales. Filling blanks would invent information, so they remain missing.
+
+### A2 – Weekly Demand Table
+
+The cleaned daily sales table is joined to the calendar using the sale date and aggregated by SKU and week.
+
+- Output: `data/weekly_demand.csv`
+- Total weekly rows: 4,332
+- Total SKUs: 33
+- SKU031, SKU032 and SKU033 each have four weeks of history.
 
 ## 3. Model Card (E2)
 
-**Purpose:** Forecast weekly demand and estimated sales value for inventory planning.
+**Purpose:** Forecast weekly SKU-level demand and estimated sales value for inventory planning.
 
 **Forecast origin:** Week 144.  
-**Forecast horizon:** Weeks 145–148.  
+**Forecast horizon:** Weeks 145–148 (6 October to 2 November 2025).  
 **Data:** 144 historical weeks, 33 SKUs (30 core and 3 cold-start).
 
-**Method:**
-1. Clean daily sales and aggregate demand weekly.
-2. Calculate each core SKU's baseline from the previous 12 non-festive weeks, requiring at least four observations.
-3. Calculate category-level festive multipliers from historical SKU-level festive ratios.
-4. Apply the multiplier to the next four weeks.
-5. Forecast cold-start SKUs separately using their available non-festive history.
+### Method
 
-**C2 Performance:**
+1. Clean daily sales and aggregate demand into weekly SKU-level observations.
+2. Calculate each core SKU's baseline using its previous 12 non-festive weeks, requiring at least four observations.
+3. Calculate SKU-level festive ratios using each SKU's own historical baseline.
+4. Calculate category-level festive multipliers using qualifying SKU ratios available up to the forecast origin.
+5. Apply the relevant category multiplier to the next four weeks; forecast cold-start SKUs separately.
 
-| Metric | Baseline | Model |
+### C2 – Accuracy Results
+
+| Metric | Baseline MAPE | Model MAPE |
 |---|---:|---:|
-| Overall MAPE | 16.33% | 8.78% |
-| Festive MAPE | 28.30% | 10.17% |
-| Non-festive MAPE | 7.78% | 7.78% |
+| Overall | 16.33% | 8.78% |
+| Festive | 28.30% | 10.17% |
+| Non-festive | 7.78% | 7.78% |
 
-Category model MAPE: Beverages 8.07%, Diyas & Decor 9.91%, Dry Fruits 10.04%, Snacks 8.64%, Staples 8.14%, Sweets 7.88%.
+| Category | Baseline MAPE | Model MAPE |
+|---|---:|---:|
+| Beverages | 11.31% | 8.07% |
+| Diyas & Decor | 20.10% | 9.91% |
+| Dry Fruits | 18.59% | 10.04% |
+| Snacks | 16.42% | 8.64% |
+| Staples | 9.31% | 8.14% |
+| Sweets | 22.26% | 7.88% |
 
-**C3 Uncertainty:** Mean relative error 0.0262; standard deviation 0.1121; 67.50% within 1 SD, 97.22% within 2 SD, and 96.11% historical actuals inside the estimated 95% band.
+The model reduces overall MAPE from 16.33% to 8.78%, an improvement of 7.55 percentage points. Festive MAPE improves from 28.30% to 10.17%, while non-festive MAPE remains unchanged at 7.78%. The model achieves lower MAPE than the baseline in all six categories.
 
-**Drift monitoring and refit triggers:**
-- Overall rolling MAPE above 12% for four weeks.
+### C3 – Accuracy Bounds
+
+- Mean relative error (μ): 0.0262
+- Standard deviation (s): 0.1121
+- Within 1 standard deviation: 67.50% (reference: 68%)
+- Within 2 standard deviations: 97.22% (reference: 95%)
+- Historical actuals inside the estimated 95% band: 96.11%
+
+The 1 SD coverage is close to the 68% empirical reference, and the 2 SD coverage is slightly above 95%. Historical band coverage of 96.11% is close to the nominal 95% level, indicating reasonable backtest calibration.
+
+### Drift Monitoring and Refit Triggers
+
+- Overall rolling MAPE above 12% for four consecutive weeks.
 - Festive MAPE above 15% after a completed festive period.
 - Mean relative error outside ±0.05 for four consecutive weeks.
 
-**Limitations:** Data is synthetic, so real-world performance is unproven. Cold-start SKUs have only two non-festive observations. Festival multipliers rely on only a few historical occurrences (about 2–3 per festival). Forecast intervals are estimates, not guarantees.
+### Limitations
 
-## 4. Four-Week Forecast Output
+1. The dataset is synthetic, so real-world performance is unproven.
+2. Cold-start SKUs have only two non-festive observations.
+3. Each festival has only about two or three historical occurrences, limiting the reliability of festive multipliers.
+4. Forecast intervals are statistical estimates, not guarantees of actual demand.
+
+## 4. Four-Week Forecast Output (B2)
+
+Forecast origin: Week 144.
 
 | Week | Forecast units | Forecast value (INR) |
 |---|---:|---:|
@@ -60,11 +101,15 @@ Category model MAPE: Beverages 8.07%, Diyas & Decor 9.91%, Dry Fruits 10.04%, Sn
 | 148 | 16,535.73 | 6,253,747.13 |
 | **Total** | **87,789.35** | **34,958,015.01** |
 
-Four-week estimated band: 70,801.90–109,374.35 units.
+Four-week aggregate estimated band: 70,801.90–109,374.35 units.
 
-Cold-start SKUs 031–033 are excluded from the core forecast. Their separate four-week forecast value is INR 4,043,766.28.
+Week 147, labelled Diwali, is the peak forecast week. It has 29,855.44 forecast units and an estimated value of INR 12,206,244.46. Its estimated 95% band is 24,078.34–37,196.08 units.
+
+Cold-start SKUs SKU031, SKU032 and SKU033 are excluded from the core forecast. Their separate four-week forecast value is INR 4,043,766.28.
 
 ## 5. B3 – Top 3 SKUs per Category
+
+Ranked by four-week forecast INR value. Category share is each SKU's share of its category's total forecast value.
 
 | SKU | Category | Rank | Value (INR) | Category share |
 |---|---|---:|---:|---:|
@@ -87,16 +132,86 @@ Cold-start SKUs 031–033 are excluded from the core forecast. Their separate fo
 | SKU002 | Sweets | 2 | 1,247,971.55 | 22.09% |
 | SKU004 | Sweets | 3 | 1,242,422.01 | 21.99% |
 
-## 6. Script Verification Output
+## 6. Cold-Start Extension (E3)
 
-- Backtesting completed: 360 rows.
-- Forecast generated: 120 core-SKU rows.
-- Cold-start forecast generated: 12 rows for 3 SKUs.
-- Confidence bands added to `forecast_next4w.csv`.
+The three newly launched SKUs do not meet the four-week non-festive history requirement.
 
-## 7. Reproduction Instructions
+### Cold-Start Identification
 
-Run commands from the project root in this order:
+| SKU | Non-festive weeks in weeks 133–144 |
+|---|---:|
+| SKU031 | 2 |
+| SKU032 | 2 |
+| SKU033 | 2 |
+
+The cold-start forecast uses each SKU's own non-festive baseline and the category festive multipliers from the core model.
+
+- Output: `outputs/forecast_cold_start.csv`
+- Total rows: 12 (3 SKUs × 4 weeks)
+- Separate four-week forecast value: INR 4,043,766.28
+
+### Navratri Reality Check
+
+Output: `outputs/navratri_reality_check.csv`
+
+The file contains six validation rows for weeks 143 and 144. Mean APE is 14.72%.
+
+This check is not fully independent because the category multipliers already include observations from the 30 core SKUs in these same Navratri weeks.
+
+### Cold-Start Trust Note
+
+The three cold-start SKUs have only n=2 non-festive observations, compared with at least four for core SKUs. Their intervals use the sample standard deviation and are therefore less reliable. With n=2, a t-multiplier of 12.71 rather than 1.96 would make each interval about 6.5 times wider, so the current intervals are optimistic.
+
+## 7. Script Verification Output
+
+The project scripts were executed successfully from the project root.
+
+```text
+generate_data.py:
+30374 raw rows written
+
+clean_data.py:
+Rows: 30374 -> 30324
+Distinct SKU IDs: 96 -> 33
+Entry errors blanked: 12
+Total blank units_sold: 254
+
+forecast.py:
+Core forecast rows: 120
+Cold-start SKUs excluded: SKU031, SKU032, SKU033
+
+backtest.py:
+Backtesting completed!
+Total rows: 360
+
+confidence_bands.py:
+Mean error: 0.0262
+Standard deviation: 0.1121
+Within 1 SD: 67.50 %
+Within 2 SD: 97.22 %
+Historical actuals inside 95% band: 96.11 %
+
+cold_start_forecast.py:
+Cold-start forecast rows: 12
+Cold-start SKUs: 3
+Navratri reality-check rows: 6
+Navratri mean APE: 14.72 %
+```
+
+Generated outputs include:
+
+- `data/clean_daily_sales.csv`
+- `data/weekly_demand.csv`
+- `outputs/forecast_next4w.csv`
+- `outputs/top3_skus.csv`
+- `outputs/backtest.csv`
+- `outputs/cold_start_skus.csv`
+- `outputs/forecast_cold_start.csv`
+- `outputs/navratri_reality_check.csv`
+
+## 8. Reproduction Instructions (E5)
+
+Run all commands from the project root in this order:
 
 1. `python generate_data.py`
 2. `python clean_data.py`
@@ -108,15 +223,27 @@ Run commands from the project root in this order:
 8. `python run_sql.py sql/03_cold_start.sql outputs/cold_start_skus.csv`
 9. `python cold_start_forecast.py`
 
-SQL audit commands:
+The final cold-start script also generates the Navratri reality-check output.
+
+### SQL Audit Commands
+
+Run the AI draft and corrected query checks:
+
 - `python run_sql.py ai/draft_raw.sql`
 - `python run_sql.py ai/draft_corrected.sql`
 
-## 8. Key Files
+## 9. Key Files
 
+- `generate_data.py` – Supplied synthetic data generator.
+- `run_sql.py` – Supplied SQLite execution helper.
+- `clean_data.py` – Daily sales cleaning.
+- `forecast.py` – Baseline, festive multipliers and core forecasts.
+- `backtest.py` – Historical forecast evaluation.
+- `confidence_bands.py` – Relative error and uncertainty bands.
+- `cold_start_forecast.py` – Cold-start forecast and Navratri validation.
 - `data/` – Raw, cleaned and weekly datasets.
 - `sql/` – Weekly aggregation, ranking and cold-start queries.
 - `outputs/` – Forecast, backtest, ranking and cold-start results.
 - `ai/` – Prompt library and SQL draft audit.
 - `docs/decision_memo.md` – Inventory planning recommendation.
-- `AI_LOG.md` – AI assistance and verification record.
+- `AI_LOG.md` – AI assistance, verification and analysis limitations.
