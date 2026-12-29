@@ -38,15 +38,15 @@ ChatGPT was used as a supporting development and learning assistant to understan
 
 ### Task 6 – Cold-Start Forecasting
 - **Tool:** ChatGPT
-- **Asked:** How to forecast newly launched SKUs with limited historical observations.
-- **Checked:** Three cold-start SKUs, their forecast output and Navratri validation results.
-- **Changed:** Created separate cold-start forecasting logic and a trust note describing uncertainty.
+- **Asked:** How to forecast newly launched SKUs with limited historical observations and validate their forecasts.
+- **Checked:** Three cold-start SKUs, 12 forecast rows, six Navratri validation rows and mean APE of 14.72%.
+- **Changed:** Implemented separate cold-start forecasting logic, generated `outputs/forecast_cold_start.csv` and `outputs/navratri_reality_check.csv`, and documented uncertainty in `cold_start_trust_note.md`.
 
 ### Task 7 – Documentation
 - **Tool:** ChatGPT
-- **Asked:** How to structure the README, decision memo, AI prompt library and AI usage log.
-- **Checked:** Word limits, required sections, project results and file structure.
- - **Changed:** Created separate cold-start forecasting logic, generated `outputs/forecast_cold_start.csv` and `outputs/navratri_reality_check.csv`, and documented uncertainty in the trust note. Navratri validation mean APE was 14.72%.
+- **Asked:** How to structure and review the README, decision memo, AI prompt library and AI usage log.
+- **Checked:** Word limits, required sections, project results, D2 defect coverage and repository file structure.
+- **Changed:** Updated `README.md`, `docs/decision_memo.md` and `ai/prompt_library.md` to improve requirement coverage, document project results and add reusable SQL review checks.
 
 ## 3. Human Verification
 

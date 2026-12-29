@@ -74,11 +74,16 @@ Provide:
 5. Recommended validation checks.
 
 ### Check Before Sending
+
+- Confirm that the target festive week is correct (Week 96 for the Diwali analysis), not Week 95.
+- Confirm that the baseline uses the correct 12 non-festive weeks (Weeks 84–95), not Weeks 83–94.
+- Exclude all festive weeks from baseline calculations.
+- Calculate festive ratios at SKU level first; do not divide category-level festive sales by category-level baseline sales.
+- Use cleaned `weekly_demand` data, not raw daily sales data. Check that duplicate rows, inconsistent SKU IDs and invalid sales values have been handled.
+- Require at least four non-festive observations for each qualifying SKU.
 - Confirm all table and column names.
-- Confirm join conditions.
-- Confirm filters and date/week ranges.
-- Check duplicate and NULL handling.
-- Check aggregation level.
+- Confirm join conditions and filters.
+- Check NULL handling and aggregation logic.
 - Compare actual and expected results.
 - Verify that the corrected query runs successfully.
 
